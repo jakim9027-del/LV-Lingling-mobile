@@ -394,8 +394,11 @@ function ut(e) {
       .slice(0, 80) || "character"
   );
 }
+// LV: Use the host UUID service when available, retaining the original legacy fallback.
+let studioUuid;
+export function setStudioUuid(service) { studioUuid = service; }
 function Gr() {
-  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  if (studioUuid?.v4) return studioUuid.v4();
   let e = new Uint8Array(16);
   return (globalThis.crypto?.getRandomValues?.(e), `mcs-${Date.now()}-${Array.from(e, (t) => t.toString(16).padStart(2, "0")).join("")}`);
 }

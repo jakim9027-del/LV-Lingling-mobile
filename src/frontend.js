@@ -3,7 +3,10 @@ import { createHost } from './host.js';
 import { createStudio } from './controller.js';
 import { createShell } from './shell.js';
 
+import { setStudioUuid } from './original/logic.js';
+
 export function setup(ctx, opts = {}) {
+    setStudioUuid(ctx.uuid);
     const host = createHost(ctx, opts);
     const getChatId = () => {
         try { return ctx.state?.get?.('chat.active')?.chatId || ''; } catch { return ''; }

@@ -1,3 +1,11 @@
+# 령령의 제작실 · 모바일 호환 수정본
+
+[mallang0723의 루미버스 이식판](https://github.com/mallang0723/LV-Lingling) 75da892 기반 비공식 포크입니다. 원작은 [you2-use](https://github.com/you2-use/lingling-studio)이며 원본 고지는 NOTICE에 보존했습니다. 요청과 로어북 항목의 ID를 생성할 때 루미버스가 제공하는 ctx.uuid.v4()를 사용합니다. 기존 확장과 식별자가 같아 동시에 설치할 수 없습니다.
+
+봇카드는 [원본 이식판 릴리스](https://github.com/mallang0723/LV-Lingling/releases/latest)에서 받으세요.
+
+---
+
 # 령령의 제작실 (Lumiverse)
 
 > **원작: 「령령의 마리나라 제작실」 by [you2-use](https://github.com/you2-use)** — <https://github.com/you2-use/lingling-studio> (v2.0.0, Marinara Engine v2.5.0용)

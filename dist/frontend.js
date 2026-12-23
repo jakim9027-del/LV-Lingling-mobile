@@ -1,13 +1,6 @@
 // src/host.js
-var uid = () => {
-  try {
-    const c = globalThis.crypto;
-    if (c && typeof c.randomUUID === "function")
-      return c.randomUUID();
-  } catch {}
-  return Date.now().toString(36) + Math.random().toString(36).slice(2);
-};
 function createHost(ctx, { timeoutMs = 120000 } = {}) {
+  const uid = () => ctx.uuid?.v4?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
   const pending = new Map;
   const listeners = new Set;
   let alive = true;
@@ -442,9 +435,13 @@ function Fo(e, t = 500000) {
 function ut(e) {
   return Fo(e, 120).normalize("NFKC").replace(/[\\/:*?"<>|\u0000-\u001f]/gu, " ").replace(/\.{2,}/gu, ".").replace(/\s+/gu, " ").trim().replace(/^\.+|\.+$/gu, "").trim().slice(0, 80) || "character";
 }
+var studioUuid;
+function setStudioUuid(service) {
+  studioUuid = service;
+}
 function Gr() {
-  if (globalThis.crypto?.randomUUID)
-    return globalThis.crypto.randomUUID();
+  if (studioUuid?.v4)
+    return studioUuid.v4();
   let e = new Uint8Array(16);
   return globalThis.crypto?.getRandomValues?.(e), `mcs-${Date.now()}-${Array.from(e, (t) => t.toString(16).padStart(2, "0")).join("")}`;
 }
@@ -3252,10 +3249,10 @@ function createStudio(deps) {
   const { host, getChatId, ask } = deps;
   const lib = host.library;
   const timers = new Set;
-  const later = (fn2, ms) => {
+  const later = (fn, ms) => {
     const t = setTimeout(() => {
       timers.delete(t);
-      fn2();
+      fn();
     }, ms);
     timers.add(t);
     return t;
@@ -3856,8 +3853,8 @@ function createStudio(deps) {
       chooseLorebook("");
     },
     toggleLorebookEntry(id) {
-      const on2 = r.input.lorebookEntryIds.includes(id);
-      r.input.lorebookEntryIds = on2 ? r.input.lorebookEntryIds.filter((x) => x !== id) : [...r.input.lorebookEntryIds, id];
+      const on = r.input.lorebookEntryIds.includes(id);
+      r.input.lorebookEntryIds = on ? r.input.lorebookEntryIds.filter((x) => x !== id) : [...r.input.lorebookEntryIds, id];
       loader.invalidate();
       r.worldContext = "";
       render();
@@ -3965,19 +3962,19 @@ function createStudio(deps) {
     updateRevisionInstruction(v) {
       r.revision.instruction = v;
     },
-    setInjectCurrentPrompt(on2) {
+    setInjectCurrentPrompt(on) {
       const id = currentChat();
-      if (on2 && !id)
+      if (on && !id)
         return notify("상시 주입을 연결할 령령 RP방을 먼저 열어 주세요.", "error");
-      r.revision.injectCurrentPrompt = !!on2;
-      r.contextChatId = on2 ? id : "";
+      r.revision.injectCurrentPrompt = !!on;
+      r.contextChatId = on ? id : "";
       render();
     },
-    setReferenceContext(on2) {
+    setReferenceContext(on) {
       const id = currentChat();
-      if (on2 && !id)
+      if (on && !id)
         return notify("참고 자료를 연결할 RP방을 먼저 열어 주세요.", "error");
-      r.referenceContext = { enabled: !!on2, chatId: on2 ? id : "" };
+      r.referenceContext = { enabled: !!on, chatId: on ? id : "" };
       r.bridge.chatId = id;
       render();
     },
@@ -4341,7 +4338,7 @@ function createLorebookStudio(d) {
     o.undo = [...o.undo.slice(-19), D(o.draft)];
     o.redo = [];
   };
-  async function guarded(fn2) {
+  async function guarded(fn) {
     if (o.busy || destroyed)
       return;
     o.busy = true;
@@ -4349,7 +4346,7 @@ function createLorebookStudio(d) {
     o.notice = "";
     paint();
     try {
-      await fn2();
+      await fn();
     } catch (e) {
       o.error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -4576,27 +4573,27 @@ function createLorebookStudio(d) {
         paint();
       }
     },
-    setReferenceContext(on2) {
+    setReferenceContext(on) {
       const id = d.getChatId();
-      if (on2 && !id) {
+      if (on && !id) {
         o.error = "참고 자료를 연결할 RP방을 먼저 열어 주세요.";
         paint();
         return;
       }
-      o.referenceContext = { enabled: !!on2, chatId: on2 ? id : "" };
-      if (on2)
+      o.referenceContext = { enabled: !!on, chatId: on ? id : "" };
+      if (on)
         o.chatId = id;
       paint();
     },
-    setCurrentLorebookContext(on2) {
+    setCurrentLorebookContext(on) {
       const id = d.getChatId();
-      if (on2 && !id) {
+      if (on && !id) {
         o.error = "현재 로어북을 연결할 RP방을 먼저 열어 주세요.";
         paint();
         return;
       }
-      o.currentLorebookContext = { enabled: !!on2, chatId: on2 ? id : "" };
-      if (on2)
+      o.currentLorebookContext = { enabled: !!on, chatId: on ? id : "" };
+      if (on)
         o.chatId = id;
       paint();
     },
@@ -5533,6 +5530,7 @@ function createShell(ctx, { studio, host, getChatId, doc = globalThis.document, 
 
 // src/frontend.js
 function setup(ctx, opts = {}) {
+  setStudioUuid(ctx.uuid);
   const host = createHost(ctx, opts);
   const getChatId = () => {
     try {
@@ -5541,13 +5539,13 @@ function setup(ctx, opts = {}) {
       return "";
     }
   };
-  const ask = async (message2, { title = "확인", confirmLabel = "확인", variant = "info" } = {}) => {
+  const ask = async (message, { title = "확인", confirmLabel = "확인", variant = "info" } = {}) => {
     if (typeof ctx.ui?.showConfirm === "function") {
       try {
-        return !!(await ctx.ui.showConfirm({ title, message: message2, variant, confirmLabel, cancelLabel: "취소" })).confirmed;
+        return !!(await ctx.ui.showConfirm({ title, message, variant, confirmLabel, cancelLabel: "취소" })).confirmed;
       } catch {}
     }
-    return typeof globalThis.confirm === "function" ? globalThis.confirm(message2) : false;
+    return typeof globalThis.confirm === "function" ? globalThis.confirm(message) : false;
   };
   let shell = null;
   const studio = createStudio({

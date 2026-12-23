@@ -2,12 +2,10 @@
 // The original talked to Marinara's REST API (characters / personas / lorebooks / latest chat message) through `Wn()`
 // and `Pn()`; here the same methods call the backend (src/service.js) over Spindle's frontend <-> backend channel.
 
-const uid = () => {
-    try { const c = globalThis.crypto; if (c && typeof c.randomUUID === 'function') return c.randomUUID(); } catch { /* insecure origin */ }
-    return Date.now().toString(36) + Math.random().toString(36).slice(2);
-};
+
 
 export function createHost(ctx, { timeoutMs = 120000 } = {}) {
+    const uid = () => ctx.uuid?.v4?.() ?? (Date.now().toString(36) + Math.random().toString(36).slice(2));
     const pending = new Map();
     const listeners = new Set();
     let alive = true;
